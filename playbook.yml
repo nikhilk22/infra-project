@@ -1,0 +1,37 @@
+---
+- hosts: web
+  become: true
+  tasks:
+    - name: Update YUM
+      yum:
+         name: "*"
+         state: latest
+                            
+    - name: Install Docker
+      yum:
+        name: docker
+        state: present
+
+    - name: Ensure Docker service is running
+      service:
+         name: docker
+         state: started
+         enabled: yes    
+
+    - name: Copy Flask app
+      copy:
+        src: ./flask-app/
+        dest: /home/ec2-user/flask-app/
+
+    - name: Build Docker image
+      command: docker build -t flask-app /home/ec2-user/flask-app/
+      become: true
+
+    - name: Stop existing Flask container if running
+      command: docker rm -f flaskapp
+      ignore_errors: yes
+      become: true    
+
+    - name: Run Flask container
+      command: docker run -d -p 80:5000 flask-app
+      become: true  
